@@ -28,35 +28,42 @@ export async function fetchCalendarList(accessToken) {
 }
 
 /**
+ * All events overlapping a date range, from all the given calendars (unsorted).
  * @param {string} accessToken
- * @param {number} daysAhead
  * @param {{id: string, summary: string, writable: boolean}[]} calendars from fetchCalendarList
+ * @param {{from: Date, to: Date}} range `to` is exclusive
  * @returns {Promise<CalEvent[]>}
  */
-export async function fetchUpcomingEvents(accessToken, daysAhead, calendars) {
-  const now = new Date();
-  const timeMin = now.toISOString();
-  const timeMax = new Date(now.getTime() + daysAhead * 86400000).toISOString();
-
-  const all = [];
-  await Promise.all(calendars.map(async cal => {
-    const url = eventsUrl(cal.id)
-      + `?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}`
-      + `&singleEvents=true&orderBy=startTime&maxResults=50`;
+export async function fetchEvents(accessToken, calendars, { from, to }) {
+  const perCalendar = await Promise.all(calendars.map(async cal => {
     try {
-      const r = await fetch(url, { headers: { Authorization: 'Bearer ' + accessToken } });
-      if (!r.ok) return;
-      const data = await r.json();
-      (data.items || []).forEach(ev => {
-        if (ev.status === 'cancelled') return;
-        all.push(toCalEvent(ev, cal));
-      });
+      return await fetchCalendarEvents(accessToken, cal, from, to);
     } catch (e) {
-      // skip this calendar on error — one bad calendar shouldn't hide the rest
+      return []; // skip this calendar on error — one bad calendar shouldn't hide the rest
     }
   }));
+  return perCalendar.flat();
+}
 
-  return all.sort((a, b) => a.date - b.date);
+async function fetchCalendarEvents(accessToken, cal, from, to) {
+  const params = new URLSearchParams({
+    timeMin: from.toISOString(),
+    timeMax: to.toISOString(),
+    singleEvents: 'true',
+    orderBy: 'startTime',
+    maxResults: '250',
+  });
+  const events = [];
+  let pageToken;
+  do {
+    if (pageToken) params.set('pageToken', pageToken);
+    const data = await api(accessToken, `${eventsUrl(cal.id)}?${params}`);
+    (data.items || []).forEach(ev => {
+      if (ev.status !== 'cancelled') events.push(toCalEvent(ev, cal));
+    });
+    pageToken = data.nextPageToken;
+  } while (pageToken);
+  return events;
 }
 
 /**

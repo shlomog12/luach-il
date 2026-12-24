@@ -19,6 +19,15 @@ export function addDaysKey(key, n) {
   return toKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
 }
 
+/** From the start of today (so today's finished events are included) through `days` days ahead. */
+export function upcomingRange(days) {
+  const now = new Date();
+  return {
+    from: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+    to: new Date(now.getFullYear(), now.getMonth(), now.getDate() + days + 1),
+  };
+}
+
 /** Whole days from key a to key b (DST-safe). */
 export function daysBetweenKeys(a, b) {
   const [ay, am, ad] = a.split('-').map(Number);

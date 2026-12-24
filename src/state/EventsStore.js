@@ -1,7 +1,7 @@
 // Holds the currently-fetched Google Calendar events, shared by CalendarGrid
-// (chips), DayDetailPanel (this day's events), and EventsListPanel (the full
-// 60-day list). Not persisted — refetched fresh on every page load via
-// GoogleAuthService + GoogleCalendarService, wired together in main.js.
+// (chips), DayDetailPanel (this day's events), and EventsListPanel (the 60-day
+// list). Not persisted — refetched fresh on every page load via
+// GoogleAuthService + EventsLoader, wired together in main.js.
 //
 // This store isn't in the original architecture spec's 4-store list — it's a
 // small, deliberate addition: GoogleCalendarService is a stateless fetch
@@ -24,7 +24,12 @@ export function getEvents() {
 export function getEventsOn(day) {
   const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate());
   const dayEnd = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
-  return events.filter(ev => ev.date < dayEnd && (ev.end > dayStart || +ev.date === +dayStart));
+  return getEventsBetween(dayStart, dayEnd);
+}
+
+/** Events that overlap [from, to). */
+export function getEventsBetween(from, to) {
+  return events.filter(ev => ev.date < to && (ev.end > from || +ev.date === +from));
 }
 
 export function setEvents(newEvents) {

@@ -53,7 +53,8 @@ right now.
 │   │   ├── ZmanimService.js           # wraps Location/Zmanim
 │   │   ├── ElevationService.js        # Open-Meteo lookup
 │   │   ├── GoogleAuthService.js       # token client, silent refresh
-│   │   └── GoogleCalendarService.js   # fetches events
+│   │   ├── GoogleCalendarService.js   # fetches events
+│   │   └── EventsLoader.js            # which date ranges to fetch, and when
 │   │
 │   ├── state/                 # "stores" — state + change notifications (see 03)
 │   │   ├── ViewModeStore.js

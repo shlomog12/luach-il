@@ -3,8 +3,8 @@
 // so its open/closed state survives these content refreshes automatically.
 
 import * as EventsStore from '../state/EventsStore.js';
-import { GREG_MONTHS_SHORT } from '../config/constants.js';
-import { fmtTime, fmtEventRange } from '../utils/dateFormat.js';
+import { GREG_MONTHS_SHORT, GCAL_DAYS_AHEAD } from '../config/constants.js';
+import { fmtTime, fmtEventRange, upcomingRange } from '../utils/dateFormat.js';
 import { escapeHtml } from '../utils/html.js';
 
 export class EventsListPanel {
@@ -12,11 +12,13 @@ export class EventsListPanel {
   constructor({ boxEl }, { onEventSelected }) {
     this.boxEl = boxEl;
     this.onEventSelected = onEventSelected;
+    /** The events currently listed; rows refer to them by index. */
+    this.events = [];
     EventsStore.onEventsChange(() => this.render());
     // Rows are re-rendered wholesale, so one delegated listener on the box.
     this.boxEl.addEventListener('click', (e) => {
       const row = e.target.closest('[data-ev]');
-      if (row) this.onEventSelected(EventsStore.getEvents()[Number(row.dataset.ev)]);
+      if (row) this.onEventSelected(this.events[Number(row.dataset.ev)]);
     });
   }
 
@@ -29,7 +31,9 @@ export class EventsListPanel {
   }
 
   render() {
-    const events = EventsStore.getEvents();
+    // The store also holds events of other months the user has browsed to.
+    const { from, to } = upcomingRange(GCAL_DAYS_AHEAD);
+    const events = this.events = EventsStore.getEventsBetween(from, to);
     if (!events.length) {
       this.boxEl.innerHTML = `<div class="events-empty">אין אירועים ב-60 הימים הקרובים.</div>`;
       return;

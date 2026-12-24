@@ -1,14 +1,15 @@
 // Composition root: the only module that knows about every other module. Wires
-// DOM elements to components, and connects GoogleAuthService -> GoogleCalendarService
+// DOM elements to components, and connects GoogleAuthService -> EventsLoader
 // -> EventsStore (kept separate per SRP — nothing else in the app should need to
 // know both of those exist).
 
 import { CLIENT_ID, CAL_SCOPE, CAL_WRITE_SCOPE, GCAL_DAYS_AHEAD } from './config/constants.js';
 import * as AuthService from './services/GoogleAuthService.js';
-import { fetchCalendarList, fetchUpcomingEvents, createEvent, createEventSeries, updateEvent, deleteEvent } from './services/GoogleCalendarService.js';
+import { EventsLoader } from './services/EventsLoader.js';
+import { createEvent, createEventSeries, updateEvent, deleteEvent } from './services/GoogleCalendarService.js';
 import { hebrewRecurrenceDates } from './services/HebrewCalendarService.js';
-import { toKey, fromKey } from './utils/dateFormat.js';
-import * as EventsStore from './state/EventsStore.js';
+import { toKey, fromKey, upcomingRange } from './utils/dateFormat.js';
+import * as NavStore from './state/CalendarNavigationStore.js';
 
 import { ModeToggle } from './components/ModeToggle.js';
 import { NavControls } from './components/NavControls.js';
@@ -59,14 +60,18 @@ function boot() {
     { onEventSelected: (ev) => eventDialog.openEdit(ev) }
   );
 
+  const eventsLoader = new EventsLoader({
+    getToken: AuthService.getAccessToken,
+    getUpcomingRange: () => upcomingRange(GCAL_DAYS_AHEAD),
+    getDisplayedRange: NavStore.getDisplayedRange,
+  });
+  NavStore.onChange(() => eventsLoader.loadDisplayed());
+
   async function refreshEvents() {
     eventsListPanel.showLoading();
     try {
-      const token = AuthService.getAccessToken();
-      const calendars = await fetchCalendarList(token);
+      const calendars = await eventsLoader.refresh();
       eventDialog.setCalendars(calendars.filter(cal => cal.writable));
-      const events = await fetchUpcomingEvents(token, GCAL_DAYS_AHEAD, calendars);
-      EventsStore.setEvents(events);
     } catch (err) {
       eventsListPanel.showError(err.message);
     }
@@ -177,7 +182,7 @@ function boot() {
   new AuthStatusBar({ dotEl: byId('authDot'), textEl: byId('authText'), btnEl: byId('authBtn') });
 
   // Google auth -> fetch events -> publish to EventsStore. This is the one place
-  // that knows both GoogleAuthService and GoogleCalendarService exist.
+  // that knows both GoogleAuthService and EventsLoader exist.
   AuthService.onAuthChange((status) => {
     if (status === true) refreshEvents();
   });

@@ -116,6 +116,18 @@ events is `GoogleCalendarService`'s responsibility).
 
 ---
 
+## `services/EventsLoader.js`
+
+**Purpose**: decide which date ranges to fetch (the upcoming window and every
+displayed month) and publish the merged events to `EventsStore`.
+
+**Public API**: `refresh() -> Calendar[]`, `loadDisplayed()`
+
+**Dependencies**: `GoogleCalendarService`, `EventsStore`; the token and the
+ranges are injected by `main.js`.
+
+---
+
 ## `services/GoogleCalendarService.js`
 
 **Purpose**: fetch events from the Google Calendar API, given a valid token.
@@ -123,7 +135,7 @@ events is `GoogleCalendarService`'s responsibility).
 **Public API**:
 - `async fetchCalendarList(accessToken) -> Calendar[]`
   where `Calendar = {id, summary, primary, writable}`
-- `async fetchUpcomingEvents(accessToken, daysAhead, calendars) -> Event[]`
+- `async fetchEvents(accessToken, calendars, {from, to}) -> Event[]`
   where `Event` = `CalEvent` (id, calendarId, date, end, title, description,
   allDay, multiDay, editable, recurringEventId, seriesId, ...)
 - `async createEvent(accessToken, {calendarId, title, date, allDay, startTime, endTime, description, recurrence}) -> object`

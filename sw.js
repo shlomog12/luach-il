@@ -1,4 +1,4 @@
-const CACHE = 'luach-v10';
+const CACHE = 'luach-v11';
 const ASSETS = [
   './', './index.html', './manifest.json', './icon.svg', './privacy.html',
   './icon-180.png', './icon-192.png', './icon-512.png', './favicon-32.png',
@@ -7,7 +7,7 @@ const ASSETS = [
   './src/config/constants.js', './src/config/locations.js',
   './src/services/HebrewCalendarService.js', './src/services/ZmanimService.js',
   './src/services/ElevationService.js', './src/services/GoogleAuthService.js',
-  './src/services/GoogleCalendarService.js',
+  './src/services/GoogleCalendarService.js', './src/services/EventsLoader.js',
   './src/state/ViewModeStore.js', './src/state/LocationStore.js',
   './src/state/ZmanimDisclosureStore.js', './src/state/EventsStore.js',
   './src/state/CalendarNavigationStore.js',

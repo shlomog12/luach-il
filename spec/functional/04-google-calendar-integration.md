@@ -37,8 +37,12 @@ created directly in their Google Calendar.
 
 - After obtaining a valid token: call `calendarList` (all of the user's
   calendars), then a parallel call (`Promise.all`) to `events` **for every
-  calendar**, over the **60 days ahead from load time** (not including the
-  past), up to 50 events per calendar.
+  calendar**, for two date ranges: **today and the 60 days ahead** (including
+  events that already ended today) and the **displayed month**. Results are
+  paged through, so there is no limit on the number of events.
+- Navigating to a month that isn't loaded yet, past or future, fetches it
+  too. It stays loaded until the next refetch, which starts over with the
+  same two ranges.
 - Cancelled events (`status === 'cancelled'`) are filtered out.
 - All events from all calendars are merged into one array, sorted
   chronologically.

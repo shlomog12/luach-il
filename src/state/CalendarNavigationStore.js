@@ -87,6 +87,17 @@ export function getHebMonthInfo() {
   return { month, year, firstHD, numDays, firstGreg, lastGreg };
 }
 
+/** The displayed month (Hebrew or Gregorian) as local midnights; `to` is exclusive. */
+export function getDisplayedRange() {
+  const [first, last] = ViewModeStore.getViewMode() === 'heb'
+    ? [getHebMonthInfo().firstGreg, getHebMonthInfo().lastGreg]
+    : [getGregMonthInfo().firstDay, getGregMonthInfo().lastDay];
+  return {
+    from: new Date(first.getFullYear(), first.getMonth(), first.getDate()),
+    to: new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1),
+  };
+}
+
 // The date the day-detail panel (and jump-control defaults) should show: the
 // selected day if it falls within the currently displayed period, otherwise the
 // first day of that period — mirrors the original app's per-render fallback,
